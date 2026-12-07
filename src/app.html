@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>OBM Emergency Management Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ruda:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ochre:#c48739;--ochre10:#f5ede2;--ochre20:#ead9bf;--gold:#f2b01d;--blue:#403b62;--blue2:#555079;--char:#414042;
+  --muted:#6d6b70;--line:#e4dccf;--bg:#fbf8f3;--tile:#fff;--bad:#b23a32;--bad5:#f6e3e1;
+  --s-done:#403b62;--s-prog:#c48739;--s-block:#b23a32;--s-not:#dedad2;
+  --r-ext:#b23a32;--r-high:#e07b24;--r-mod:#f2b01d;--r-low:#7fa65a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--char);font:14px/1.45 "Ruda","Calibri","Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.bar{background:#fff;display:flex;align-items:center;gap:20px;padding:12px 24px;border-bottom:3px solid var(--ochre);position:relative;overflow:hidden}
+.bar:after{content:"";position:absolute;right:-30px;top:-40px;width:1px;height:160px;background:var(--ochre);transform:rotate(-45deg);transform-origin:top}
+.bar img{height:52px;width:auto}
+.bar h1{margin:0;font-size:21px;font-weight:900;color:var(--blue);letter-spacing:.2px}
+.bar .sub{font-size:12.5px;color:var(--muted)}
+.bar .grow{flex:1}
+.who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:700}
+.who input{width:190px;padding:6px 9px;border-radius:4px;border:1px solid var(--line);background:var(--ochre10)}
+.conn{font-size:12px;padding:3px 9px;border-radius:10px;background:var(--blue);color:#fff;white-space:nowrap;font-weight:700}
+.conn.off{background:var(--bad)}
+.tabs{display:flex;gap:2px;background:var(--ochre10);padding:0 24px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;color:var(--blue);padding:10px 16px;cursor:pointer;font-weight:700;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{border-bottom-color:var(--ochre);color:var(--char)}
+main{padding:18px 24px 28px;max-width:1280px;margin:0 auto}
+.view[hidden]{display:none}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.filters label{font-size:12px;color:var(--muted);font-weight:700}
+.filters select,.filters input{padding:6px 9px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.asof{margin-left:auto;font-size:12px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:1.25fr repeat(5,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--tile);border:1px solid var(--line);border-radius:6px;padding:12px 14px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k,var(--blue))}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:700}
+.kpi .v{font-size:30px;font-weight:900;color:var(--blue);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted)}
+.kpi.hero .v{font-size:40px}
+.meter{height:8px;background:var(--ochre10);border-radius:4px;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--tile);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card h2{margin:0 0 2px;font-size:15px;color:var(--blue);font-weight:900}
+.card .hint{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.wide{grid-column:1/-1}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:2px;display:inline-block}
+.sw.not{outline:1px solid #c9c3b8}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:inherit;fill:var(--char)}
+.axis{fill:var(--muted)!important;font-size:11px}
+.lst{list-style:none;margin:0;padding:0}
+.lst li{display:grid;grid-template-columns:52px 1fr auto;gap:10px;padding:7px 0;border-top:1px solid var(--ochre10);font-size:13px;align-items:start}
+.lst li:first-child{border-top:0}
+.lst .id{font-weight:900;color:var(--blue)}
+.lst .d{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.tag.done{background:var(--blue);color:#fff}.tag.prog{background:var(--ochre);color:#fff}
+.tag.block{background:var(--bad);color:#fff}.tag.not{background:var(--ochre10);color:var(--char);outline:1px solid var(--line)}
+.tag.late{background:var(--bad5);color:var(--bad)}
+.tag.Critical{background:var(--bad);color:#fff}.tag.High{background:var(--ochre20);color:#6b4514}.tag.Moderate{background:var(--ochre10);color:var(--char)}
+.rk{display:inline-block;font-size:11px;font-weight:900;padding:1px 7px;border-radius:3px;white-space:nowrap;min-width:78px;text-align:center}
+.rk.Extreme{background:var(--r-ext);color:#fff}.rk.High{background:var(--r-high);color:#fff}.rk.Moderate{background:var(--r-mod);color:var(--char)}.rk.Low{background:var(--r-low);color:#fff}
+.cs{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px}
+.cs.bad{background:var(--bad5);color:var(--bad)}.cs.part{background:var(--ochre10);color:#6b4514}.cs.ok{background:#e6efdc;color:#3d5a24}.cs.ver{background:#e7e5f0;color:var(--blue)}
+.empty{color:var(--muted);font-size:13px;padding:6px 0}
+.tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:13px}
+.tbl th{background:var(--blue);color:#fff;text-align:left;padding:8px 10px;font-size:12px;font-weight:700;position:sticky;top:0;z-index:1;border:1px solid var(--blue2)}
+.tbl td{padding:8px 10px;border:1px solid var(--line);vertical-align:top}
+.tbl tr.ph td{background:var(--ochre10);font-weight:900;color:var(--blue);font-size:13px}
+.tbl .t{font-weight:700;color:var(--blue)}
+.tbl details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:3px}
+.tbl details p{margin:6px 0 0;font-size:12.5px}
+.tbl .own{font-size:12px;font-weight:700}
+.tbl .due{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl select,.tbl input[type=date]{padding:5px 6px;border:1px solid var(--line);border-radius:4px;background:#fff;max-width:124px}
+.tbl textarea{width:100%;min-width:150px;min-height:38px;padding:5px 7px;border:1px solid var(--line);border-radius:4px;resize:vertical;font-size:12.5px}
+.tbl .meta{font-size:11px;color:var(--muted);margin-top:3px}
+.tbl tr.late td.due{color:var(--bad);font-weight:700}
+.prog2{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.prog2 .meter{width:70px;margin:0;height:6px}
+.saved{color:var(--blue);font-size:11px;font-weight:700}
+.err{color:var(--bad);font-size:11px;font-weight:700}
+.tools{display:flex;gap:8px;margin-left:auto}
+.btn{padding:7px 12px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:4px;font-weight:700;cursor:pointer}
+.wrap{max-height:1080px;overflow:auto;border-radius:4px}
+.note{background:var(--ochre10);border:1px solid var(--ochre20);border-radius:6px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(64,59,98,.15);border-radius:4px;padding:7px 10px;font-size:12px;display:none;z-index:10;max-width:300px}
+#tip b{color:var(--blue)}
+.ro .tbl select,.ro .tbl input,.ro .tbl textarea{pointer-events:none;background:var(--ochre10)}
+:focus-visible{outline:2px solid var(--ochre);outline-offset:2px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.who input{width:130px}.bar{flex-wrap:wrap}}
+</style>
+</head><body>
+<header class="bar">
+  <img src="/*LOGO*/" alt="Ora Banda Mining">
+  <div>
+    <h1>Emergency Management Tracker</h1>
+    <div class="sub">Davyhurst Operations &middot; Davyhurst, Sand King / Siberia, Riverina, Waihi &middot; actions from the ARG audit (6 Oct 2026) and the Emergency Response Risk Register</div>
+  </div>
+  <div class="grow"></div>
+  <label class="who">Your name <input id="me" maxlength="40" placeholder="Needed to save changes"></label>
+  <span class="conn" id="conn">Connecting&hellip;</span>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-v="dash">Dashboard</button>
+  <button role="tab" aria-selected="false" data-v="track">Action tracker</button>
+  <button role="tab" aria-selected="false" data-v="risk">Risk register</button>
+  <button role="tab" aria-selected="false" data-v="log">Change history</button>
+</nav>
+<main>
+  <div class="filters" id="topf">
+    <label for="fOwner">Owner</label>
+    <select id="fOwner"><option value="">All owners</option></select>
+    <label for="fPhase">Timeframe</label>
+    <select id="fPhase"><option value="">All timeframes</option></select>
+    <label for="fStatus">Status</label>
+    <select id="fStatus"><option value="">All statuses</option><option>Not started</option><option>In progress</option><option>Blocked</option><option>Complete</option><option value="late">Overdue</option></select>
+    <span class="asof" id="asof"></span>
+  </div>
+
+  <section class="view" id="v-dash">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid">
+      <div class="card wide">
+        <h2>Progress against plan</h2>
+        <p class="hint">Actions due by each date (plan) against actions marked complete (actual). The gap is the catch-up needed.</p>
+        <div class="legend"><span><i class="sw" style="background:var(--ochre)"></i>Plan: actions due</span><span><i class="sw" style="background:var(--blue)"></i>Actual: actions complete</span><span><i class="sw" style="background:var(--bad);height:2px"></i>Today</span></div>
+        <div id="burn"></div>
+      </div>
+      <div class="card">
+        <h2>Status by timeframe</h2>
+        <p class="hint">Number of actions in each timeframe, by status.</p>
+        <div class="legend" id="lg1"></div>
+        <div id="byPhase"></div>
+      </div>
+      <div class="card">
+        <h2>Status by owner</h2>
+        <p class="hint">Each role's actions, by status. Shared actions count for both roles.</p>
+        <div class="legend" id="lg2"></div>
+        <div id="byOwner"></div>
+      </div>
+      <div class="card wide">
+        <h2>Emergency risk profile</h2>
+        <p class="hint">The 49 risks in the Emergency Response Risk Register, rated on the OBM corporate matrix. <b>Now</b> moves a risk to its target rating once every action linked to it is complete. Shown for all actions; the filters do not apply.</p>
+        <div class="legend"><span><i class="sw" style="background:var(--r-ext)"></i>Extreme</span><span><i class="sw" style="background:var(--r-high)"></i>High</span><span><i class="sw" style="background:var(--r-mod)"></i>Moderate</span><span><i class="sw" style="background:var(--r-low)"></i>Low</span></div>
+        <div id="profile"></div>
+      </div>
+      <div class="card wide">
+        <h2>Critical controls</h2>
+        <p class="hint">The controls the emergency response depends on, their owner and how they are checked. Status is as found at the audit; it changes to <b>Actions complete: verify</b> when all its actions are done, and the owner then confirms it works.</p>
+        <table class="tbl" id="cc"><thead><tr><th style="width:62px">No.</th><th>Control</th><th style="width:150px">Owner</th><th style="width:220px">How it is checked</th><th style="width:250px">Status</th><th style="width:130px">Actions</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card wide">
+        <h2>ARG audit findings</h2>
+        <p class="hint">A finding is closed when every action linked to it is complete. Shown for all actions; the filters do not apply.</p>
+        <div id="fsum"></div>
+        <table class="tbl" id="fnd"><thead><tr><th style="width:80px">ARG ref</th><th>Finding</th><th style="width:150px">Actions complete</th><th style="width:110px">Status</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Overdue</h2>
+        <p class="hint">Past the due date and not complete.</p>
+        <ul class="lst" id="late"></ul>
+      </div>
+      <div class="card">
+        <h2>Due in the next 30 days</h2>
+        <p class="hint">Not yet complete.</p>
+        <ul class="lst" id="soon"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-track" hidden>
+    <div class="note">Change a status, date or note and it saves straight away for everyone. File the evidence in OBM's document system first: an action is only <b>Complete</b> when the &ldquo;Done when&rdquo; test is met.</div>
+    <div class="filters" style="margin-bottom:10px">
+      <label for="q">Search</label><input id="q" placeholder="Word or action number" style="width:240px">
+      <div class="tools"><button class="btn" id="csv">Download as Excel (CSV)</button></div>
+    </div>
+    <div class="wrap"><table class="tbl" id="tbl">
+      <thead><tr><th style="width:62px">No.</th><th>Action</th><th style="width:130px">Owner</th><th style="width:90px">Due</th><th style="width:132px">Status</th><th style="width:136px">Completed on</th><th style="width:200px">Notes</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="view" id="v-risk" hidden>
+    <div class="filters" style="margin-bottom:10px">
+      <label for="rq">Search</label><input id="rq" placeholder="Scenario, site or ref" style="width:240px">
+      <label for="rS">Site</label><select id="rS"><option value="">All</option><option value="All sites">Applies to all sites</option><option value="DAV">Davyhurst</option><option value="SK">Sand King / Siberia</option><option value="RIV">Riverina</option><option value="WAI">Waihi</option></select>
+    </div>
+    <div class="wrap"><table class="tbl" id="rtbl">
+      <thead><tr><th style="width:48px">Ref</th><th>Emergency / task</th><th style="width:150px">Sites</th><th style="width:96px">At audit</th><th style="width:96px">Now</th><th style="width:96px">Target</th><th style="width:220px">Actions</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="view" id="v-log" hidden>
+    <div class="card">
+      <h2>Change history</h2>
+      <p class="hint">Every saved change, newest first (last 200).</p>
+      <table class="tbl" id="logt"><thead><tr><th style="width:150px">When</th><th style="width:150px">Who</th><th style="width:70px">No.</th><th>Change</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const DATA=/*DATA*/null;
+const B=window.OBM_BACKEND; // {ready:Promise<bool>, onActions(cb), onLog(cb), save(id,rec,logEntry)}
+const ST=["Not started","In progress","Blocked","Complete"];
+const SC={"Not started":"not","In progress":"prog","Blocked":"block","Complete":"done"};
+const SCOL={"Not started":"#dedad2","In progress":"#c48739","Blocked":"#b23a32","Complete":"#403b62"};
+const RCOL={Extreme:"#b23a32",High:"#e07b24",Moderate:"#f2b01d",Low:"#7fa65a"},RCLS=["Extreme","High","Moderate","Low"];
+const OWN=DATA.owners, PH=DATA.phases, A=DATA.actions, AID=Object.fromEntries(A.map(a=>[a.id,a]));
+let REC={}, LOG=[], CAN=false, view="dash", PENDING=false;
+const MSG={};
+const $=s=>document.querySelector(s), esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const pd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const fd=s=>s?pd(s).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"}):"";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const stat=a=>(REC[a.id]&&REC[a.id].status)||"Not started";
+const late=a=>stat(a)!=="Complete"&&pd(a.due)<today();
+const own=a=>a.owners.map(k=>OWN[k]).join(" / ");
+const doneN=ids=>ids.filter(i=>AID[i]&&stat(AID[i])==="Complete").length;
+const allDone=ids=>ids.length>0&&doneN(ids)===ids.length;
+function prog(ids){const n=ids.length,k=doneN(ids),p=n?Math.round(100*k/n):0;return `<span class="prog2"><span class="meter"><i style="width:${p}%"></i></span>${k} of ${n}</span>`}
+
+// ---------- filters ----------
+for(const[k,v]of Object.entries(OWN))$("#fOwner").insertAdjacentHTML("beforeend",`<option value="${k}">${esc(v)}</option>`);
+for(const p of PH)$("#fPhase").insertAdjacentHTML("beforeend",`<option value="${p.id}">${esc(p.name)}</option>`);
+function filtered(){
+  const o=$("#fOwner").value,p=$("#fPhase").value,s=$("#fStatus").value,q=($("#q").value||"").trim().toLowerCase();
+  return A.filter(a=>(!o||a.owners.includes(o))&&(!p||String(a.phase)===p)&&(!s||(s==="late"?late(a):stat(a)===s))
+    &&(!q||(a.id+" "+a.task+" "+a.how+" "+a.done+" "+a.src+" "+((REC[a.id]||{}).note||"")).toLowerCase().includes(q)));
+}
+["#fOwner","#fPhase","#fStatus"].forEach(s=>$(s).addEventListener("change",render));
+$("#q").addEventListener("input",()=>renderTable());
+$("#rq").addEventListener("input",()=>renderRisks());$("#rS").addEventListener("change",()=>renderRisks());
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  view=b.dataset.v;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  for(const v of["dash","track","risk","log"])$("#v-"+v).hidden=v!==view;
+  $("#topf").style.display=(view==="risk"||view==="log")?"none":"";render();
+}));
+const me=$("#me");try{me.value=localStorage.getItem("obmem-me")||""}catch(e){}
+me.addEventListener("change",()=>{try{localStorage.setItem("obmem-me",me.value.trim())}catch(e){}});
+
+// ---------- tooltip ----------
+const tip=$("#tip");
+function bindTips(root){root.querySelectorAll("[data-tip]").forEach(el=>{
+  el.addEventListener("mousemove",e=>{tip.innerHTML=el.dataset.tip;tip.style.display="block";
+    const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+"px";tip.style.top=(e.clientY+14)+"px"});
+  el.addEventListener("mouseleave",()=>tip.style.display="none");});}
+
+// ---------- KPIs ----------
+function kpis(list){
+  const n=list.length,c={};ST.forEach(s=>c[s]=0);list.forEach(a=>c[stat(a)]++);
+  const lt=list.filter(late).length,pct=n?Math.round(100*c["Complete"]/n):0;
+  const dueNow=list.filter(a=>pd(a.due)<=today()).length;
+  const crit=list.filter(a=>a.prio==="Critical"),critOpen=crit.filter(a=>stat(a)!=="Complete").length;
+  $("#kpis").innerHTML=`
+   <div class="kpi hero"><div class="l">Actions complete</div><div class="v">${pct}%</div><div class="meter"><i style="width:${pct}%"></i></div><div class="s">${c["Complete"]} of ${n} actions &middot; ${dueNow} were due by today</div></div>
+   <div class="kpi" style="--k:var(--bad)"><div class="l">Critical open</div><div class="v" style="color:${critOpen?"var(--bad)":"var(--blue)"}">${critOpen}</div><div class="s">of ${crit.length} critical (BA, air, gas)</div></div>
+   <div class="kpi" style="--k:var(--ochre)"><div class="l">In progress</div><div class="v">${c["In progress"]}</div><div class="s">started, not finished</div></div>
+   <div class="kpi" style="--k:#c9c3b8"><div class="l">Not started</div><div class="v">${c["Not started"]}</div><div class="s">no work recorded</div></div>
+   <div class="kpi" style="--k:var(--bad)"><div class="l">Blocked</div><div class="v">${c["Blocked"]}</div><div class="s">needs a decision or help</div></div>
+   <div class="kpi" style="--k:var(--bad)"><div class="l">Overdue</div><div class="v" style="color:${lt?"var(--bad)":"var(--blue)"}">${lt}</div><div class="s">past due, not complete</div></div>`;
+}
+
+// ---------- stacked bars ----------
+function legend(el){el.innerHTML=ST.map(s=>`<span><i class="sw ${SC[s]==="not"?"not":""}" style="background:${SCOL[s]}"></i>${s}</span>`).join("")}
+function stacked(el,groups){
+  const W=560,rowH=34,lab=190,pad=6,max=Math.max(1,...groups.map(g=>g.items.length));
+  const H=groups.length*rowH+18,sc=(W-lab-40)/max;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stacked bar chart">`;
+  for(let t=0;t<=max;t+=max>12?5:max>6?2:1){const x=lab+t*sc;s+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-16}" stroke="#f1ebe1"/><text class="axis" x="${x}" y="${H-3}" text-anchor="middle">${t}</text>`}
+  groups.forEach((g,i)=>{
+    const y=i*rowH+pad;let x=lab;
+    s+=`<text x="${lab-10}" y="${y+12}" text-anchor="end" font-size="12" font-weight="700">${esc(g.label)}</text><text x="${lab-10}" y="${y+25}" text-anchor="end" class="axis">${esc(g.sub)}</text>`;
+    ST.slice().reverse().forEach(st=>{
+      const its=g.items.filter(a=>stat(a)===st),k=its.length;if(!k)return;const w=k*sc;
+      s+=`<rect x="${x+1}" y="${y}" width="${Math.max(w-2,2)}" height="${rowH-12}" rx="3" fill="${SCOL[st]}" ${st==="Not started"?'stroke="#c9c3b8"':''} data-tip="<b>${esc(g.label)}</b><br>${st}: ${k}<br>${its.map(a=>a.id).join(", ")}"/>`;
+      if(w>22)s+=`<text x="${x+w/2}" y="${y+(rowH-12)/2+4}" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:${st==="Not started"?"#414042":"#fff"};pointer-events:none">${k}</text>`;
+      x+=w;});
+    s+=`<text x="${lab+g.items.length*sc+6}" y="${y+(rowH-12)/2+4}" class="axis" font-weight="700">${g.items.length}</text>`;
+  });
+  el.innerHTML=s+"</svg>";bindTips(el);
+}
+
+// ---------- burn-up ----------
+function burn(list){
+  const el=$("#burn"),W=1180,H=250,L=46,R=20,T=14,Bm=32;
+  const NM=8,start=new Date(2026,11,1),end=new Date(2026,11+NM,1),span=end-start;
+  const X=d=>L+(W-L-R)*Math.min(1,Math.max(0,(d-start)/span)),n=Math.max(1,list.length),Y=v=>T+(H-T-Bm)*(1-v/n);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plan against actual line chart">`;
+  for(let v=0;v<=n;v+=n>20?5:2){s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#f1ebe1"/><text class="axis" x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`}
+  for(let m=0;m<=NM;m++){const d=new Date(2026,11+m,1);s+=`<text class="axis" x="${X(d)}" y="${H-10}" text-anchor="middle">${d.toLocaleDateString("en-AU",{month:"short",year:"2-digit"})}</text><line x1="${X(d)}" x2="${X(d)}" y1="${H-Bm}" y2="${H-Bm+4}" stroke="#a9a3a0"/>`}
+  const dues=list.map(a=>pd(a.due)).sort((a,b)=>a-b);let pts=[[start,0]],k=0;
+  for(const d of dues){pts.push([d,k]);k++;pts.push([d,k])}pts.push([end,k]);
+  s+=`<path d="${pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="#c48739" stroke-width="2" stroke-dasharray="6 4"/>`;
+  const done=list.filter(a=>stat(a)==="Complete").map(a=>((REC[a.id]||{}).done)?pd(REC[a.id].done):today()).sort((a,b)=>a-b);
+  const td=today();let ap=[[start,0]],c=0;for(const d of done){ap.push([d,c]);c++;ap.push([d,c])}ap.push([td,c]);
+  s+=`<path d="${ap.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="#403b62" stroke-width="2.5"/>`;
+  s+=`<line x1="${X(td)}" x2="${X(td)}" y1="${T}" y2="${H-Bm}" stroke="#b23a32" stroke-width="1.5"/><text x="${X(td)+5}" y="${T+10}" font-size="11" style="fill:#b23a32" font-weight="700">Today</text>`;
+  const planNow=dues.filter(d=>d<=td).length;
+  s+=`<circle cx="${X(td)}" cy="${Y(planNow)}" r="5" fill="#c48739" stroke="#fff" stroke-width="2"/><circle cx="${X(td)}" cy="${Y(c)}" r="5" fill="#403b62" stroke="#fff" stroke-width="2"/>`;
+  const lab=(y,txt,col)=>`<text x="${X(td)+10}" y="${Math.max(T+12,Math.min(y,H-Bm-6))}" font-size="12" font-weight="700" style="fill:${col}">${txt}</text>`;
+  if(Math.abs(Y(c)-Y(planNow))<16){const y=Math.min(Y(c),Y(planNow))-8;s+=lab(y,`${c} complete · ${planNow} due by today`,"#414042")}
+  else{s+=lab(Y(c)+4,`${c} complete`,"#414042")+lab(Y(planNow)+4,`${planNow} due by today`,"#8a5a1c")}
+  for(const p of PH){if(!list.some(a=>a.phase===p.id))continue;const x=X(pd(p.by));s+=`<line x1="${x}" x2="${x}" y1="${H-Bm}" y2="${T}" stroke="#e4dccf" stroke-dasharray="2 3"/><text class="axis" x="${x+3}" y="${H-Bm-4}">${esc(p.tf)}</text>`}
+  for(let m=0;m<NM;m++){const a=new Date(2026,11+m,1),b=new Date(2026,12+m,0);const dueBy=dues.filter(d=>d<=b).length,doneBy=done.filter(d=>d<=b&&d<=td).length;
+    s+=`<rect x="${X(a)}" y="${T}" width="${X(new Date(2026,12+m,1))-X(a)}" height="${H-T-Bm}" fill="transparent" data-tip="<b>By ${b.toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"})}</b><br>Plan: ${dueBy} actions due${a<=td?`<br>Actual: ${doneBy} complete`:""}"/>`}
+  el.innerHTML=s+"</svg>";bindTips(el);
+}
+
+// ---------- risk profile ----------
+const nowR=r=>r.actions.length&&allDone(r.actions)?r.f:r.r;
+function profile(){
+  const R=DATA.risks,rows=[["Inherent (no controls)",r=>r.i],["At audit (controls that work today)",r=>r.r],["Now (live from the tracker)",nowR],["Target (all actions complete)",r=>r.f]];
+  const W=1180,lab=260,rowH=36,H=rows.length*rowH+6,sc=(W-lab-50)/R.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Risk profile">`;
+  rows.forEach(([name,fn],i)=>{const y=i*rowH+4;let x=lab;
+    s+=`<text x="${lab-12}" y="${y+18}" text-anchor="end" font-size="12.5" font-weight="${i===2?900:700}" ${i===2?'style="fill:#403b62"':''}>${esc(name)}</text>`;
+    for(const c of RCLS){const its=R.filter(r=>fn(r)[3]===c),k=its.length;if(!k)continue;const w=k*sc;
+      s+=`<rect x="${x+1}" y="${y}" width="${w-2}" height="${rowH-10}" rx="3" fill="${RCOL[c]}" data-tip="<b>${esc(name)}</b><br>${c}: ${k} risks"/>`;
+      if(w>24)s+=`<text x="${x+w/2}" y="${y+(rowH-10)/2+4}" text-anchor="middle" font-size="12" font-weight="900" style="fill:${c==="Moderate"?"#414042":"#fff"};pointer-events:none">${k}</text>`;x+=w}
+  });
+  $("#profile").innerHTML=s+"</svg>";bindTips($("#profile"));
+}
+
+// ---------- critical controls ----------
+function ccStatus(c){
+  if(c.actions.length&&allDone(c.actions))return `<span class="cs ver">Actions complete: verify</span>`;
+  const s=c.status,k=/^NOT EFFECTIVE/.test(s)?"bad":/^(NOT|PARTIAL)/.test(s)?"part":"ok";
+  return `<span class="cs ${k}">${esc(s)}</span>`;
+}
+function controls(){$("#cc tbody").innerHTML=DATA.controls.map(c=>`<tr><td><b>${c.id}</b></td><td class="t">${esc(c.control)}</td><td class="own">${esc(OWN[c.owner])}</td><td style="font-size:12px">${esc(c.verify)}<div class="meta">${esc(c.freq)}</div></td><td>${ccStatus(c)}</td><td>${prog(c.actions)}<div class="meta">${c.actions.join(", ")}</div></td></tr>`).join("")}
+
+// ---------- findings ----------
+function findings(){
+  const F=DATA.findings,closed=F.filter(f=>allDone(f.actions)).length,pct=Math.round(100*closed/F.length);
+  $("#fsum").innerHTML=`<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px"><span style="font-size:28px;font-weight:900;color:var(--blue)">${closed}</span><span class="hint" style="margin:0">of ${F.length} finding groups closed (${pct}%).</span></div><div class="meter" style="margin-bottom:10px"><i style="width:${pct}%"></i></div>`;
+  $("#fnd tbody").innerHTML=F.map(f=>{const c=allDone(f.actions),st=c?`<span class="tag done">Closed</span>`:doneN(f.actions)?`<span class="tag prog">In progress</span>`:`<span class="tag not">Open</span>`;
+    return `<tr><td><b>${esc(f.ref)}</b></td><td><div class="t">${esc(f.finding)}</div><details><summary>How the register responds</summary><p>${esc(f.response)}</p></details></td><td>${prog(f.actions)}<div class="meta">${f.actions.join(", ")}</div></td><td>${st}</td></tr>`}).join("");
+}
+
+// ---------- lists ----------
+function li(a){return `<li><span class="id">${a.id}</span><span>${esc(a.task)}<br><span class="tag ${SC[stat(a)]}">${stat(a)}</span> <span class="hint">${esc(own(a))}</span></span><span class="d">${fd(a.due)}</span></li>`}
+function lists(list){
+  const td=today(),in30=new Date(td.getTime()+30*864e5);
+  const lt=list.filter(late).sort((a,b)=>a.due.localeCompare(b.due));
+  const sn=list.filter(a=>stat(a)!=="Complete"&&pd(a.due)>=td&&pd(a.due)<=in30).sort((a,b)=>a.due.localeCompare(b.due));
+  $("#late").innerHTML=lt.length?lt.map(li).join(""):`<li class="empty" style="display:block">Nothing overdue.</li>`;
+  $("#soon").innerHTML=sn.length?sn.map(li).join(""):`<li class="empty" style="display:block">Nothing due in the next 30 days.</li>`;
+}
+
+// ---------- tracker table ----------
+function renderTable(){
+  const tb=$("#tbl tbody"),list=filtered();let h="";
+  for(const p of PH){const rows=list.filter(a=>a.phase===p.id);if(!rows.length)continue;
+    h+=`<tr class="ph"><td colspan="7">${esc(p.name)} &middot; due by ${fd(p.by)}</td></tr>`;
+    for(const a of rows){const r=REC[a.id]||{},st=stat(a);
+      h+=`<tr data-id="${a.id}" class="${late(a)?"late":""}">
+       <td><b>${a.id}</b><div style="margin-top:4px"><span class="tag ${a.prio}">${a.prio}</span></div></td>
+       <td><div class="t">${esc(a.task)}</div>
+         <details><summary>What to do and when it is done</summary><p>${esc(a.how)}</p><p><b>Done when:</b> ${esc(a.done)}</p><p class="hint">Source: ${esc(a.src)}${a.risks.length?` &middot; Register risks: ${a.risks.join(", ")}`:""}</p></details></td>
+       <td class="own">${esc(own(a))}</td>
+       <td class="due">${fd(a.due)}${late(a)?`<br><span class="tag late">Overdue</span>`:""}</td>
+       <td><select data-f="status" aria-label="Status for ${a.id}">${ST.map(s=>`<option${s===st?" selected":""}>${s}</option>`).join("")}</select>
+         <div class="meta">${r.by?`${esc(r.by)}, ${new Date(r.at).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}`:""}</div><div class="msg">${MSG[a.id]||""}</div></td>
+       <td><input type="date" data-f="done" value="${esc(r.done||"")}" aria-label="Completed date for ${a.id}"></td>
+       <td><textarea data-f="note" maxlength="500" placeholder="Progress, evidence location, blockers" aria-label="Notes for ${a.id}">${esc(r.note||"")}</textarea></td></tr>`;}}
+  tb.innerHTML=h||`<tr><td colspan="7" class="empty">No actions match the filters.</td></tr>`;
+  document.body.classList.toggle("ro",!CAN);
+}
+$("#tbl").addEventListener("change",async e=>{
+  const f=e.target.dataset.f;if(!f)return;const tr=e.target.closest("tr"),id=tr.dataset.id;
+  const show=h=>{MSG[id]=h;const m=document.querySelector(`tr[data-id="${id}"] .msg`);if(m)m.innerHTML=h};
+  const who=me.value.trim();if(!who){alert("Enter your name at the top of the page before saving.");me.focus();renderTable();return}
+  const old=REC[id]||{},rec={status:old.status||"Not started",done:old.done||"",note:old.note||""};
+  rec[f]=e.target.value;
+  if(f==="status"&&rec.status==="Complete"&&!rec.done)rec.done=iso(today());
+  if(f==="status"&&rec.status!=="Complete")rec.done="";
+  if(f==="done"&&rec.done&&rec.status!=="Complete")rec.status="Complete";
+  rec.by=who.slice(0,40);rec.at=new Date().toISOString();
+  const what=f==="note"?"Note: "+rec.note.slice(0,120):f==="done"?"Completed on "+(rec.done||"(cleared)"):"Status: "+(old.status||"Not started")+" → "+rec.status;
+  show(`<span class="saved">Saving&hellip;</span>`);
+  try{await B.save(id,rec,{id,by:rec.by,at:rec.at,what:what.slice(0,200)});show(`<span class="saved">Saved</span>`);setTimeout(()=>{if(MSG[id]&&MSG[id].includes("Saved"))show("")},6000);}
+  catch(err){show(`<span class="err">Not saved. Reload and enter the password again.</span>`);console.warn(err)}
+});
+$("#csv").addEventListener("click",()=>{
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const rows=[["No.","Priority","Timeframe","Action","What to do","Done when","Owner","Due","Status","Overdue","Completed on","Notes","Updated by","Updated at","Source","Register risks"]];
+  for(const a of filtered()){const r=REC[a.id]||{};rows.push([a.id,a.prio,(PH.find(p=>p.id===a.phase)||{}).tf,a.task,a.how,a.done,own(a),a.due,stat(a),late(a)?"Yes":"",r.done||"",r.note||"",r.by||"",r.at||"",a.src,a.risks.join(", ")])}
+  const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"});
+  const l=document.createElement("a");l.href=URL.createObjectURL(blob);l.download="OBM_EM_Tracker_"+iso(today())+".csv";document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},3000);
+});
+
+// ---------- risk register view ----------
+function renderRisks(){
+  const q=($("#rq").value||"").trim().toLowerCase(),site=$("#rS").value;
+  const R=DATA.risks.filter(r=>(!q||(r.ref+" "+r.act+" "+r.sites+" "+r.area).toLowerCase().includes(q))
+    &&(!site||(site==="All sites"?r.sites==="All sites":(r.sites==="All sites"||r.sites.includes(site)||/\ball\b/.test(r.sites)))));
+  let h="",area="";
+  for(const r of R){if(r.area!==area){area=r.area;h+=`<tr class="ph"><td colspan="7">${esc(area)}</td></tr>`}
+    const n=nowR(r);const rk=x=>`<span class="rk ${x[3]}" title="${esc(x[0])} / ${esc(x[1])}">${x[3]} ${x[2]}</span>`;
+    h+=`<tr><td><b>${r.ref}</b></td><td class="t">${esc(r.act)}</td><td style="font-size:12px">${esc(r.sites)}</td><td>${rk(r.r)}</td><td>${rk(n)}</td><td>${rk(r.f)}</td><td>${r.actions.length?prog(r.actions)+`<div class="meta">${r.actions.join(", ")}</div>`:`<span class="hint">Existing controls adequate</span>`}</td></tr>`}
+  $("#rtbl tbody").innerHTML=h||`<tr><td colspan="7" class="empty">No risks match.</td></tr>`;
+}
+
+// ---------- log ----------
+function renderLog(){
+  $("#logt tbody").innerHTML=LOG.length?LOG.map(l=>`<tr><td>${new Date(l.at).toLocaleString("en-AU",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(l.by)}</td><td><b>${esc(l.id)}</b></td><td>${esc(l.what)}</td></tr>`).join(""):`<tr><td colspan="4" class="empty">No changes saved yet.</td></tr>`;
+}
+
+function render(){
+  const list=filtered();
+  $("#asof").textContent="As at "+new Date().toLocaleString("en-AU",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  if(view==="dash"){kpis(list);legend($("#lg1"));legend($("#lg2"));
+    stacked($("#byPhase"),PH.map(p=>{const s=p.name.split(": ").slice(1).join(": ")||p.name;return {label:p.tf,sub:s.length>28?s.slice(0,27)+"…":s,items:list.filter(a=>a.phase===p.id)}}).filter(g=>g.items.length));
+    stacked($("#byOwner"),Object.entries(OWN).map(([k,v])=>({label:v,sub:list.filter(a=>a.owners.includes(k)).length+" actions",items:list.filter(a=>a.owners.includes(k))})).filter(g=>g.items.length));
+    burn(list);profile();controls();findings();lists(list);}
+  else if(view==="track")renderTable();else if(view==="risk")renderRisks();else renderLog();
+}
+
+const typing=()=>{const a=document.activeElement;return view==="track"&&a&&a.closest&&a.closest("#tbl")&&a.tagName==="TEXTAREA"};
+B.onActions(recs=>{REC=recs;if(typing()){PENDING=true;return}render()});
+document.addEventListener("focusout",()=>setTimeout(()=>{if(PENDING&&!typing()){PENDING=false;render()}},0));
+B.onLog(l=>{LOG=l;if(view==="log")renderLog()});
+B.ready.then(ok=>{CAN=ok;const c=$("#conn");c.textContent=ok?"Live: changes save for everyone":"Read only: not connected";c.classList.toggle("off",!ok);render()});
+render();
+</script>
+</body></html>
